@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora Visual de Derivadas</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@11.5.0/lib/browser/math.js"></script>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <h1>🧠 Calculadora Visual de Derivadas por Límite</h1>
+  <label>Ingresa una función f(x):</label>
+  <input type="text" id="funcion" value="x^2">
+  <button onclick="resolver()">Resolver</button>
+
+  <div id="procedimiento" class="output"></div>
+  <div id="tablaSignos" class="output"></div>
+  <div id="rectaNumerica" class="output"></div>
+  <div id="grafica" style="width:600px;height:400px;"></div>
+  <div id="tablaValores" class="output"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial;
+  margin: 20px;
+  background: #f9f9f9;
+}
+h1 {
+  color: #333;
+}
+input, button {
+  padding: 8px;
+  margin: 5px;
+}
+.output {
+  background: #fff;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 0 5px #ccc;
+  margin-bottom: 20px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 10px;
+}
+th, td {
+  border: 1px solid #ccc;
+  padding: 8px;
+  text-align: center;
+}
+#grafica, #rectaNumerica {
+  margin-top: 20px;
+}
+function resolver() {
+  const expr = document.getElementById("funcion").value;
+  const f = math.parse(expr);
+  const fxh = f.transform(node => node.name === 'x' ? math.parse('x + h') : node);
+  const paso2 = math.simplify(`(${fxh.toString()}) - (${f.toString()})`);
+  const paso3 = math.simplify(`(${paso2.toString()}) / h`);
+  const derivada = math.derivative(expr, 'x');
+
+  document.getElementById("procedimiento").innerHTML = `
+    <h3>📘 Procedimiento paso a paso</h3>
+    <div>1. \\( f(x+h) = ${fxh.toString()} \\)</div>
+    <div>2. \\( f(x+h) - f(x) = ${paso2.toString()} \\)</div>
+    <div>3. \\( \\frac{f(x+h) - f(x)}{h} = ${paso3.toString()} \\)</div>
+    <div>4. \\( \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h} = ${derivada.toString()} \\)</div>
+  `;
+  MathJax.typeset();
+
+  // Tabla de signos
+  let signos = "<h3>📊 Tabla de signos</h3><table><tr><th>Intervalo</th><th># Prueba</th><th>f(x)</th><th>Signo</th><th>Comportamiento</th></tr>";
+  for (let i = -5; i <= 5; i++) {
+    const val = math.evaluate(expr, {x: i});
+    signos += `<tr><td>${i}</td><td>${i}</td><td>${val.toFixed(2)}</td><td>${val > 0 ? '+' : (val < 0 ? '-' : '0')}</td><td>${val > 0 ? 'Creciente' : (val < 0 ? 'Decreciente' : 'Estacionario')}</td></tr>`;
+  }
+  signos += "</table>";
+  document.getElementById("tablaSignos").innerHTML = signos;
+
+  // Recta numérica
+  let recta = "<h3>📏 Recta numérica</h3><div style='font-size:18px'>";
+  for (let i = -5; i <= 5; i++) {
+    const val = math.evaluate(expr, {x: i});
+    recta += `${i} ${val > 0 ? '➚' : (val < 0 ? '➘' : '⏺')} `;
+  }
+  recta += "</div>";
+  document.getElementById("rectaNumerica").innerHTML = recta;
+
+  // Gráfica
+  const x_vals = math.range(-10, 10, 0.5).toArray();
+  const y_vals = x_vals.map(x => math.evaluate(expr, {x}));
+  Plotly.newPlot('grafica', [{x: x_vals, y: y_vals, type: 'scatter', name: 'f(x)', line: {color: 'blue'}}]);
+
+  // Tabla de valores
+  let tabla = "<h3>📋 Tabla de valores</h3><table><tr><th>x</th><th>f(x)</th></tr>";
+  for (let i = -10; i <= 10; i += 2) {
+    const val = math.evaluate(expr, {x: i});
+    tabla += `<tr><td>${i}</td><td>${val.toFixed(2)}</td></tr>`;
+  }
+  tabla += "</table>";
+  document.getElementById("tablaValores").innerHTML = tabla;
+}
+# 📘 Calculadora Visual de Derivadas por Límite
+
+Este proyecto permite calcular derivadas usando la definición de límite, mostrando cada paso del procedimiento, tabla de signos, recta numérica y gráfica interactiva.
+
+## ✨ Características
+
+- Derivación paso a paso
+- Tabla de signos con comportamiento
+- Recta numérica visual
+- Gráfica interactiva
+- Tabla de valores
+
+## 🚀 Cómo usar
+
+1. Clona el repositorio
+2. Abre `index.html` en tu navegador
+3. Ingresa cualquier función f(x) y presiona "Resolver"
+
+## 🧪 Ejemplos
+
+- `x^2`
+- `sin(x)`
+- `log(x)`
+- `(x^2 + 1)/(x - 2)`
